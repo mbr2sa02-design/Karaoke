@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khmer Karaoke Chance — Team Trip Game</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+      background: radial-gradient(circle at top, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      min-height: 100vh;
+    }
+    .khmer-text {
+      font-family: 'Noto Sans Khmer', 'Inter', sans-serif;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      70% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.45); }
+      50% { box-shadow: 0 0 28px 6px rgba(236, 72, 153, 0.35); }
+    }
+    .draw-glow {
+      animation: pulseGlow 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-pink-500 selection:text-white">
+  <div class="max-w-3xl mx-auto px-4 py-5 sm:py-8">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-500 via-purple-500 to-amber-400 flex items-center justify-center text-2xl shadow-lg shadow-pink-500/20">
+          🎤
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+            Khmer Karaoke Chance
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300">
+            Team Trip Draw Game • Classic &amp; New Hits
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 transition">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound On</span>
+        </button>
+        <button id="openResetBtn" type="button"
+          class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-500/50 text-xs sm:text-sm font-medium text-slate-200 transition">
+          ↺ Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 mb-5">
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center">
+        <div class="text-lg sm:text-2xl font-extrabold text-amber-400" id="statRemaining">70</div>
+        <div class="text-[11px] sm:text-xs text-slate-400 font-medium">Left in Deck</div>
+      </div>
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center">
+        <div class="text-lg sm:text-2xl font-extrabold text-white" id="statPlayed">0</div>
+        <div class="text-[11px] sm:text-xs text-slate-400 font-medium">Drawn</div>
+      </div>
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center">
+        <div class="text-lg sm:text-2xl font-extrabold text-pink-400" id="statSingers">0</div>
+        <div class="text-[11px] sm:text-xs text-slate-400 font-medium">Must Sing</div>
+      </div>
+      <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-2.5 sm:p-3 text-center">
+        <div class="text-lg sm:text-2xl font-extrabold text-emerald-400" id="statSafe">0</div>
+        <div class="text-[11px] sm:text-xs text-slate-400 font-medium">Safe</div>
+      </div>
+      <div class="col-span-2 sm:col-span-1 bg-rose-950/40 border border-rose-800/50 rounded-2xl p-2.5 sm:p-3 text-center">
+        <div class="text-lg sm:text-2xl font-extrabold text-rose-400" id="statPenalty">0 ៛</div>
+        <div class="text-[11px] sm:text-xs text-rose-200/80 font-medium">Fail Pot (1,000៛)</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex bg-slate-900/80 p-1 rounded-2xl border border-slate-800 mb-5">
+      <button type="button" data-tab="play"
+        class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow">
+        🎲 Play Game
+      </button>
+      <button type="button" data-tab="songs"
+        class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white">
+        🎵 Song List (<span id="totalSongCount">70</span>)
+      </button>
+      <button type="button" data-tab="history"
+        class="tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white">
+        📜 History (<span id="historyCount">0</span>)
+      </button>
+    </nav>
+
+    <!-- TAB 1: PLAY GAME -->
+    <main id="tab-play" class="space-y-5">
+      <!-- Rule Reminder Banner -->
+      <div class="bg-indigo-950/60 border border-indigo-800/60 rounded-2xl px-4 py-3 text-xs sm:text-sm text-indigo-200 flex flex-wrap items-center justify-between gap-2">
+        <span><strong class="text-white">Rule:</strong> Same gender = <span class="text-pink-400 font-bold">🎤 Sing!</span> &nbsp;|&nbsp; Opposite = <span class="text-emerald-400 font-bold">🎉 Safe!</span> &nbsp;|&nbsp; Don't know song = <span class="text-rose-400 font-bold">💸 Fail (1,000៛)</span></span>
+        <span class="text-indigo-300/80 text-xs">No repeats until reset</span>
+      </div>
+
+      <!-- Player Setup Card -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+        <!-- Team Quick Pick -->
+        <div class="space-y-2 pb-3 border-b border-slate-800/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Team Members (Tap to select)</span>
+            <button type="button" id="randomPlayerBtn"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+              🎯 Random Pick Player
+            </button>
+          </div>
+          <div id="teamChipsContainer" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Step 1: Select Player Gender -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+              1. Who is drawing?
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="selectFemaleBtn"
+                class="gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-pink-500 bg-pink-500/20 text-white shadow-lg shadow-pink-500/10">
+                <span>👩</span> Female
+              </button>
+              <button type="button" id="selectMaleBtn"
+                class="gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600">
+                <span>👨</span> Male
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 2: Optional Player Name & Era -->
+          <div class="space-y-2.5">
+            <div>
+              <label for="playerNameInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                2. Player Name (Optional)
+              </label>
+              <input id="playerNameInput" type="text" maxlength="30" placeholder="e.g., Sophea, Dara..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 transition" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Era Filter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Song Mix:</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-era="all"
+              class="era-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 transition">
+              Mix (Classic + New)
+            </button>
+            <button type="button" data-era="classic"
+              class="era-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              Old Classic Only
+            </button>
+            <button type="button" data-era="new"
+              class="era-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+              New Popular Only
+            </button>
+          </div>
+        </div>
+
+        <!-- Draw Button -->
+        <button type="button" id="drawBtn"
+          class="w-full py-4 sm:py-5 rounded-2xl bg-gradient-to-r from-pink-500 via-fuchsia-500 to-amber-500 hover:from-pink-400 hover:to-amber-400 active:scale-[0.99] text-white font-extrabold text-lg sm:text-xl tracking-wide shadow-xl draw-glow transition flex items-center justify-center gap-2.5">
+          <span>🎲</span>
+          <span id="drawBtnText">DRAW A SONG!</span>
+        </button>
+      </div>
+
+      <!-- Result Stage -->
+      <div id="resultStage" class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 sm:p-7 text-center min-h-[240px] flex flex-col items-center justify-center">
+        <div id="emptyState" class="space-y-2 py-4">
+          <div class="text-4xl">🎶</div>
+          <p class="text-base sm:text-lg font-semibold text-slate-200">Ready for the first player!</p>
+          <p class="text-xs sm:text-sm text-slate-400 max-w-md mx-auto">
+            Pick <strong>Female</strong> or <strong>Male</strong> above, then tap <strong>Draw a Song!</strong> to test your luck.
+          </p>
+        </div>
+
+        <div id="rollingState" class="hidden space-y-3 py-4 w-full">
+          <div class="text-xs uppercase tracking-widest text-amber-400 font-bold">Shuffling Khmer Hits...</div>
+          <div id="rollingTitle" class="khmer-text text-xl sm:text-2xl font-bold text-white truncate px-2">...</div>
+          <div id="rollingArtist" class="text-sm text-slate-400">...</div>
+        </div>
+
+        <div id="revealedState" class="hidden w-full space-y-4 animate-pop">
+          <!-- Verdict Badge -->
+          <div id="verdictBanner" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-base sm:text-lg font-extrabold tracking-wide shadow-lg">
+          </div>
+
+          <p id="verdictSubtext" class="text-xs sm:text-sm text-slate-300"></p>
+
+          <!-- Song Card -->
+          <div class="bg-slate-950/80 border border-slate-700/80 rounded-2xl p-4 sm:p-5 max-w-lg mx-auto space-y-3">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+              <span id="resSongGenderBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold"></span>
+              <span id="resSongEraBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300"></span>
+              <span id="resSongNumberBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-400"></span>
+            </div>
+
+            <div>
+              <h2 id="resTitleKh" class="khmer-text text-xl sm:text-2xl font-extrabold text-white leading-snug"></h2>
+              <p id="resTitleRom" class="text-sm text-slate-300 font-medium mt-0.5"></p>
+            </div>
+
+            <div class="text-sm text-amber-300 font-semibold" id="resArtist"></div>
+
+            <div id="youtubeActionWrap" class="pt-2 space-y-2.5">
+              <a id="youtubeSearchLink" href="#" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs sm:text-sm font-bold transition shadow">
+                <span>▶</span> Find Karaoke on YouTube
+              </a>
+              <div class="flex flex-wrap items-center justify-center gap-2 pt-2 border-t border-slate-800">
+                <button type="button" id="markSangBtn"
+                  class="px-3.5 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-bold transition">
+                  ✅ Sang It!
+                </button>
+                <button type="button" id="markFailBtn"
+                  class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs sm:text-sm font-bold transition shadow">
+                  ❌ Don't Know Song (Pay 1,000 ៛)
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 2: SONG LIST & CUSTOMIZER -->
+    <section id="tab-songs" class="hidden space-y-4">
+      <!-- Add Custom Song Form -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-4 sm:p-5">
+        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+          <span>➕</span> Add Your Team's Favorite Song
+        </h3>
+        <form id="addSongForm" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input id="newTitleInput" type="text" required placeholder="Song Title (Khmer or English)"
+            class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-pink-500" />
+          <input id="newArtistInput" type="text" required placeholder="Singer Name"
+            class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-pink-500" />
+          <select id="newGenderInput"
+            class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-pink-500">
+            <option value="female">Female Singer Song</option>
+            <option value="male">Male Singer Song</option>
+          </select>
+          <div class="flex gap-2">
+            <select id="newEraInput"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white focus:outline-none focus:border-pink-500">
+              <option value="new">New Popular</option>
+              <option value="classic">Old Classic</option>
+            </select>
+            <button type="submit"
+              class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-sm font-bold transition">
+              Add
+            </button>
+          </div>
+        </form>
+        <p id="addSongMsg" class="hidden text-xs text-emerald-400 mt-2 font-medium"></p>
+      </div>
+
+      <!-- Filter Pills -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" data-list-filter="all" class="list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-pink-600 text-white">All</button>
+        <button type="button" data-list-filter="male" class="list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">👨 Male Songs</button>
+        <button type="button" data-list-filter="female" class="list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">👩 Female Songs</button>
+        <button type="button" data-list-filter="classic" class="list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">Old Classic</button>
+        <button type="button" data-list-filter="new" class="list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300">New Popular</button>
+      </div>
+
+      <!-- Song List Container -->
+      <div id="songListContainer" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 3: HISTORY LOG -->
+    <section id="tab-history" class="hidden space-y-3">
+      <div id="historyContainer" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl animate-pop">
+      <h3 class="text-lg font-bold text-white">Reset the Game Deck?</h3>
+      <p class="text-sm text-slate-300">
+        This puts all drawn songs back into the deck and clears the round history. Any custom songs you added will stay.
+      </p>
+      <div class="flex justify-end gap-2.5 pt-2">
+        <button type="button" id="cancelResetBtn"
+          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+          Cancel
+        </button>
+        <button type="button" id="confirmResetBtn"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition">
+          Yes, Reset Deck
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_SONGS = [
+      // Male - Old Classics (12)
+      { id: 1, titleKh: "នឹកគ្រប់វេលា", titleRom: "Neuk Krob Velea", artist: "ឯក ស៊ីដេ (Ek Side)", gender: "male", era: "classic" },
+      { id: 2, titleKh: "រំដួលដងស្ទឹងសង្កែ", titleRom: "Romduol Dong Stoeng Sangkae", artist: "ឯក ស៊ីដេ (Ek Side)", gender: "male", era: "classic" },
+      { id: 3, titleKh: "ក្រមុំចាកទង", titleRom: "Kromom Chak Tong", artist: "ឯក ស៊ីដេ (Ek Side)", gender: "male", era: "classic" },
+      { id: 4, titleKh: "មើលវាលធំធេង", titleRom: "Meul Veal Thom Theng", artist: "កែវ សារ៉ាត់ (Keo Sarath)", gender: "male", era: "classic" },
+      { id: 5, titleKh: "បងឃ្លាតឆ្ងាយស្រុក", titleRom: "Bong Khleat Chhngay Srok", artist: "កែវ សារ៉ាត់ (Keo Sarath)", gender: "male", era: "classic" },
+      { id: 6, titleKh: "កំពូលភ្នំខ្លែង", titleRom: "Kompoul Phnom Khlaeng", artist: "យិន សារិន (Yin Sarin)", gender: "male", era: "classic" },
+      { id: 7, titleKh: "បុប្ផាក្បាលកោះ", titleRom: "Bopha Kbal Koh", artist: "ណូយ វ៉ាន់ណេត (Noy Vanneth)", gender: "male", era: "classic" },
+      { id: 8, titleKh: "ក្រមុំរាំឡក", titleRom: "Kromom Roam Lork", artist: "ណូយ វ៉ាន់ណេត (Noy Vanneth)", gender: "male", era: "classic" },
+      { id: 9, titleKh: "ទទាយំឆ្លង", titleRom: "Totea Yum Chlong", artist: "ធឹង សុន (Theung Son)", gender: "male", era: "classic" },
+      { id: 10, titleKh: "ចិត្តមួយថ្លើមមួយ", titleRom: "Chet Mouy Thloem Mouy", artist: "ស៊ិន ស៊ីសាមុត (Sinn Sisamouth)", gender: "male", era: "classic" },
+      { id: 11, titleKh: "ដើមដូងព្រលឹងស្នេហ៍", titleRom: "Doeum Doung Proloeng Sne", artist: "ស៊ិន ស៊ីសាមុត (Sinn Sisamouth)", gender: "male", era: "classic" },
+      { id: 12, titleKh: "ជ្រលងសេកមាស", titleRom: "Chrolong Sek Meas", artist: "ស៊ិន ស៊ីសាមុត (Sinn Sisamouth)", gender: "male", era: "classic" },
+
+      // Male - New Popular (13)
+      { id: 13, titleKh: "បេះដូងមនុស្សក្បត់", titleRom: "Besdong Monus Kbot", artist: "ឆន សុវណ្ណារាជ (Chhorn Sovannareach)", gender: "male", era: "new" },
+      { id: 14, titleKh: "ខ្មាសគេមែនទេ ដែលមានអូនជាសង្សារ", titleRom: "Khmas Ke Men Te Del Mean Oun Chea Songsa", artist: "ឆន សុវណ្ណារាជ (Chhorn Sovannareach)", gender: "male", era: "new" },
+      { id: 15, titleKh: "សង្សារថ្មីអូនជាមិត្តភក្ដិបង", titleRom: "Songsa Thmey Oun Chea Mit Pheak Bong", artist: "ឆន សុវណ្ណារាជ (Chhorn Sovannareach)", gender: "male", era: "new" },
+      { id: 16, titleKh: "ដល់ពេលវេលាបែកទើបថាមិនសក្តិសម", titleRom: "Dol Pel Velea Bek Teub Tha Min Sak Som", artist: "ឆន សុវណ្ណារាជ (Chhorn Sovannareach)", gender: "male", era: "new" },
+      { id: 17, titleKh: "នឹកអូន នឹកបង", titleRom: "Neuk Oun Neuk Bong", artist: "ព្រាប សុវត្ថិ (Preap Sovath)", gender: "male", era: "new" },
+      { id: 18, titleKh: "នឹកគេខ្លាំងណាស់ ម្ចាស់ថ្លៃអើយ", titleRom: "Neuk Ke Khlang Nas Mchas Thlai Euy", artist: "ព្រាប សុវត្ថិ (Preap Sovath)", gender: "male", era: "new" },
+      { id: 19, titleKh: "Time To Rise", titleRom: "Time To Rise", artist: "VannDa feat. Master Kong Nay", gender: "male", era: "new" },
+      { id: 20, titleKh: "Sangkran Magic", titleRom: "Sangkran Magic", artist: "VannDa", gender: "male", era: "new" },
+      { id: 21, titleKh: "កម្លោះស្រុកខ្មែរ", titleRom: "Khmer Gentlemen", artist: "Vanthan x VannDa", gender: "male", era: "new" },
+      { id: 22, titleKh: "មហានគរ", titleRom: "Moha Nokor", artist: "G-Devith", gender: "male", era: "new" },
+      { id: 23, titleKh: "Khmer Vibe", titleRom: "Khmer Vibe", artist: "ខេមរៈ សិរីមន្ត x Tempo Tris", gender: "male", era: "new" },
+      { id: 24, titleKh: "Bad Boy", titleRom: "Bad Boy", artist: "Tempo Tris", gender: "male", era: "new" },
+      { id: 25, titleKh: "ពេលអូនមានអ្នកថ្មីបងធ្វើអ្វីក៏ខុស", titleRom: "Pel Oun Mean Neak Thmey Bong Tver Avey Kor Khos", artist: "ហួ សុភ័ក្ក (Huo Sopheak)", gender: "male", era: "new" },
+
+      // Female - Old Classics (12)
+      { id: 26, titleKh: "ឆ្នាំអូន ១៦", titleRom: "Chnam Oun 16", artist: "រស់ សេរីសុទ្ធា (Ros Sereysothea)", gender: "female", era: "classic" },
+      { id: 27, titleKh: "សិលាចាំប្ដី", titleRom: "Sela Cham Bdey", artist: "ទូច ស្រីនិច / ទូច ស៊ុននិច (Touch Sunnich)", gender: "female", era: "classic" },
+      { id: 28, titleKh: "កកក៏បាយ មេម៉ាយក៏ស្រី", titleRom: "Kor Kor Bay Memay Kor Srey", artist: "Classic Romvong", gender: "female", era: "classic" },
+      { id: 29, titleKh: "លេខមួយដូចគ្នា", titleRom: "Lek Mouy Doch Knea", artist: "ប៉ែន រ៉ន (Pen Ron)", gender: "female", era: "classic" },
+      { id: 30, titleKh: "ទឹកដក់បាតព្រែក", titleRom: "Teuk Dok Bat Prek", artist: "Classic Romvong", gender: "female", era: "classic" },
+      { id: 31, titleKh: "អនុស្សាវរីយ៍ភ្នំសន្ទុក", titleRom: "Anussavry Phnom Santuk", artist: "ម៉េង កែវពេជ្ជតា (Meng Keo Pichenda)", gender: "female", era: "classic" },
+      { id: 32, titleKh: "អនុស្សាវរីយ៍ឆ្នេរអូរឈើទាល", titleRom: "Anussavry Chhne O'Chheuteal", artist: "Classic Karaoke Favorite", gender: "female", era: "classic" },
+      { id: 33, titleKh: "សម្រស់ភ្នំខ្លែង", titleRom: "Somros Phnom Khlaeng", artist: "ម៉េង កែវពេជ្ជតា (Meng Keo Pichenda)", gender: "female", era: "classic" },
+      { id: 34, titleKh: "ស្រីតូចទ្រមែ", titleRom: "Srey Touch Tromea", artist: "Classic Romvong", gender: "female", era: "classic" },
+      { id: 35, titleKh: "ស្បៃមាសស្បៃមន្ត", titleRom: "Sbai Meas Sbai Mon", artist: "Classic Karaoke Favorite", gender: "female", era: "classic" },
+      { id: 36, titleKh: "ជំនោរស្នេហាផ្កាជីវិត", titleRom: "Chomnor Sneha Phka Chivit", artist: "Classic Karaoke Favorite", gender: "female", era: "classic" },
+      { id: 37, titleKh: "ទឹកភ្នែកអូនជូនដំណើរខ្លួនឯង", titleRom: "Teuk Phnek Oun Choun Domnaer Khloun Eng", artist: "មាស សុខសោភា (Meas Soksophea)", gender: "female", era: "classic" },
+
+      // Female - New Popular (13)
+      { id: 38, titleKh: "1000 រាត្រី", titleRom: "1000 Reatrey", artist: "មាស សុខសោភា (Meas Soksophea)", gender: "female", era: "new" },
+      { id: 39, titleKh: "1 នាទី", titleRom: "1 Neati", artist: "មាស សុខសោភា (Meas Soksophea)", gender: "female", era: "new" },
+      { id: 40, titleKh: "គ្រាន់ជាអតីត", titleRom: "Kroan Chea Atit", artist: "មាស សុខសោភា (Meas Soksophea)", gender: "female", era: "new" },
+      { id: 41, titleKh: "ស្នាមស្នេហ៍ត្នោតទេ", titleRom: "Snam Sne Thnout Te", artist: "ឱក សុគន្ធកញ្ញា (Aok Sokunkanha)", gender: "female", era: "new" },
+      { id: 42, titleKh: "សន្យាមុនគេង", titleRom: "Promise Before Bed", artist: "ឱក សុគន្ធកញ្ញា (Aok Sokunkanha)", gender: "female", era: "new" },
+      { id: 43, titleKh: "ស្តាយបេះដូង", titleRom: "Sday Besdong", artist: "ឱក សុគន្ធកញ្ញា (Aok Sokunkanha)", gender: "female", era: "new" },
+      { id: 44, titleKh: "ហត់ឃ្វាលចិត្តបង", titleRom: "Hot Khveal Chet Bong", artist: "យក់ ថិតរដ្ឋា (Yok Thearotha)", gender: "female", era: "new" },
+      { id: 45, titleKh: "ស្បៃខ្មែរ", titleRom: "Sbai Khmer", artist: "សុគន្ធ នីសា (Sokun Nisa)", gender: "female", era: "new" },
+      { id: 46, titleKh: "ចាក់ក្រឡេកទយ", titleRom: "Chak Krolek Toy", artist: "សុគន្ធ នីសា feat. Rolin", gender: "female", era: "new" },
+      { id: 47, titleKh: "Are You Okay?", titleRom: "Are You Okay?", artist: "តន់ ចន្ទសីម៉ា (Ton Chanseyma)", gender: "female", era: "new" },
+      { id: 48, titleKh: "រំលស់ប្រពន្ធ", titleRom: "Romlos Propun", artist: "តន់ ចន្ទសីម៉ា (Ton Chanseyma)", gender: "female", era: "new" },
+      { id: 49, titleKh: "Top of the Lady", titleRom: "Top of the Lady", artist: "ទេព បូព្រឹក្ស (Tep Boprek)", gender: "female", era: "new" },
+      { id: 50, titleKh: "ពេលដែលអូនភ្ញាក់ពីគេង", titleRom: "When I Wake Up", artist: "អ៊ុក សុវណ្ណារី (Ouk Sovannary)", gender: "female", era: "new" },
+
+      // More Male Popular Hits (+10 -> 35 Male)
+      { id: 51, titleKh: "មុនបងស្គាល់គេអូននៅឯណា", titleRom: "Mun Bong Skorl Ke Oun Nov Ae Na", artist: "ឆាយ វីរៈយុទ្ធ (Chhay Virakyuth)", gender: "male", era: "new" },
+      { id: 52, titleKh: "កុំឲ្យគេឈឺចាប់ដោយសារបង", titleRom: "Kom Oy Ke Chheu Chab Doysa Bong", artist: "ឆាយ វីរៈយុទ្ធ (Chhay Virakyuth)", gender: "male", era: "new" },
+      { id: 53, titleKh: "ដកដង្ហើមហូរទឹកភ្នែក", titleRom: "Dak Danghaem Ho Teuk Phnek", artist: "ឆាយ វីរៈយុទ្ធ (Chhay Virakyuth)", gender: "male", era: "new" },
+      { id: 54, titleKh: "កិច្ចសន្យាស្នេហ៍", titleRom: "Kech Sonya Sne", artist: "ឆាយ វីរៈយុទ្ធ (Chhay Virakyuth)", gender: "male", era: "new" },
+      { id: 55, titleKh: "បេះដូងភ្លីភ្លើ", titleRom: "Besdong Phli Phloe", artist: "ហេង ពិទូ (Heng Pitu)", gender: "male", era: "new" },
+      { id: 56, titleKh: "គ្មានឱកាស", titleRom: "Timeless", artist: "Zono", gender: "male", era: "new" },
+      { id: 57, titleKh: "នៅតែស្រលាញ់គេ", titleRom: "Nov Te Srolanh Ke", artist: "Zono feat. ហេង ពិទូ", gender: "male", era: "new" },
+      { id: 58, titleKh: "តួរង", titleRom: "Tourong", artist: "Noly Record x ហេង ពិទូ", gender: "male", era: "new" },
+      { id: 59, titleKh: "រកស៊ីជាមួយយក្ស", titleRom: "Rok C Chea Mouy Yeak", artist: "ព្រាប សុវត្ថិ (Preap Sovath)", gender: "male", era: "new" },
+      { id: 60, titleKh: "ធ្លាប់ស្រលាញ់ខ្ញុំទេ?", titleRom: "Have You Ever Loved Me?", artist: "ព្រាប សុវត្ថិ (Preap Sovath)", gender: "male", era: "new" },
+
+      // More Female Popular Hits (+10 -> 35 Female)
+      { id: 61, titleKh: "ថែការចងចាំ", titleRom: "Thea Kar Chong Cham", artist: "ពេជ្រ សូលីកា (Pich Solika)", gender: "female", era: "new" },
+      { id: 62, titleKh: "ឈឺនៅត្រង់នេះ", titleRom: "Chheu Nov Trong Nis", artist: "ពេជ្រ សូលីកា (Pich Solika)", gender: "female", era: "new" },
+      { id: 63, titleKh: "ស្នាមបេះដូង", titleRom: "Snam Besdong", artist: "ពេជ្រ សូលីកា (Pich Solika)", gender: "female", era: "new" },
+      { id: 64, titleKh: "សេរីភាពបង", titleRom: "Serey Pheap Bong", artist: "ពេជ្រ សូលីកា (Pich Solika)", gender: "female", era: "new" },
+      { id: 65, titleKh: "បែកគ្នាលើកនេះ", titleRom: "Bek Knea Lerk Nis", artist: "ពេជ្រ សូលីកា (Pich Solika)", gender: "female", era: "new" },
+      { id: 66, titleKh: "ស្រុកស្រែចាំបង", titleRom: "Srok Srae Cham Bong", artist: "អ៊ីវ៉ា (Eva)", gender: "female", era: "new" },
+      { id: 67, titleKh: "ម្ដេចយកប្រពន្ធចោលអូន", titleRom: "Mdech Yok Propun Chol Oun", artist: "អ៊ីវ៉ា (Eva)", gender: "female", era: "new" },
+      { id: 68, titleKh: "អូនធ្វើមិនបាន", titleRom: "Oun Tver Min Ban", artist: "ឱក សុគន្ធកញ្ញា (Aok Sokunkanha)", gender: "female", era: "new" },
+      { id: 69, titleKh: "កុហកទឹកភ្នែក", titleRom: "Kohok Teuk Phnek", artist: "ឱក សុគន្ធកញ្ញា (Aok Sokunkanha)", gender: "female", era: "new" },
+      { id: 70, titleKh: "ឧត្តរមានជ័យ", titleRom: "Oddor Meanchey", artist: "សុគន្ធ នីសា (Sokun Nisa)", gender: "female", era: "new" }
+    ];
+
+    const STORAGE_KEY = 'khmer_karaoke_chance_v3';
+
+    const TEAM_MEMBERS = [
+      'Sokchea', 'Sophy', 'Lida', 'Phani', 'Mouyly',
+      'Piphup', 'Bonthoeurt', 'Soveng', 'Dinna'
+    ];
+
+    let state = {
+      songs: [...DEFAULT_SONGS],
+      drawnIds: [],
+      history: [],
+      playerGender: 'female',
+      eraFilter: 'all',
+      listFilter: 'all',
+      soundOn: true,
+      isRolling: false,
+      activeTab: 'play'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.songs) && parsed.songs.length > 0) state.songs = parsed.songs;
+          if (Array.isArray(parsed.drawnIds)) state.drawnIds = parsed.drawnIds;
+          if (Array.isArray(parsed.history)) state.history = parsed.history;
+          if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+        }
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          songs: state.songs,
+          drawnIds: state.drawnIds,
+          history: state.history,
+          soundOn: state.soundOn
+        }));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    // Synthesized Sound Effects (Web Audio API)
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', gainVal = 0.12, delay = 0) {
+      if (!state.soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playTick() {
+      playTone(520 + Math.random() * 180, 0.05, 'triangle', 0.06);
+    }
+
+    function playSingFanfare() {
+      playTone(523.25, 0.14, 'triangle', 0.14, 0);
+      playTone(659.25, 0.14, 'triangle', 0.14, 0.1);
+      playTone(783.99, 0.16, 'triangle', 0.14, 0.2);
+      playTone(1046.5, 0.35, 'triangle', 0.16, 0.3);
+    }
+
+    function playSafeChime() {
+      playTone(440, 0.15, 'sine', 0.12, 0);
+      playTone(554.37, 0.28, 'sine', 0.12, 0.12);
+    }
+
+    function playFailSound() {
+      playTone(330, 0.16, 'sawtooth', 0.08, 0);
+      playTone(261.63, 0.28, 'sawtooth', 0.08, 0.15);
+    }
+
+    // Helpers
+    function getAvailableSongs() {
+      return state.songs.filter(s => {
+        if (state.drawnIds.includes(s.id)) return false;
+        if (state.eraFilter !== 'all' && s.era !== state.eraFilter) return false;
+        return true;
+      });
+    }
+
+    function updateStats() {
+      const remainingAll = state.songs.filter(s => !state.drawnIds.includes(s.id)).length;
+      const singersCount = state.history.filter(h => h.mustSing).length;
+      const safeCount = state.history.filter(h => !h.mustSing).length;
+      const totalPenalty = state.history.reduce((sum, h) => sum + (h.penalty || 0), 0);
+
+      document.getElementById('statRemaining').textContent = remainingAll;
+      document.getElementById('statPlayed').textContent = state.history.length;
+      document.getElementById('statSingers').textContent = singersCount;
+      document.getElementById('statSafe').textContent = safeCount;
+      document.getElementById('statPenalty').textContent = `${totalPenalty.toLocaleString()} ៛`;
+      document.getElementById('totalSongCount').textContent = state.songs.length;
+      document.getElementById('historyCount').textContent = state.history.length;
+
+      const avail = getAvailableSongs().length;
+      const drawBtn = document.getElementById('drawBtn');
+      const drawBtnText = document.getElementById('drawBtnText');
+      if (avail === 0) {
+        drawBtnText.textContent = 'NO SONGS LEFT IN FILTER — RESET OR SWITCH MIX';
+        drawBtn.classList.remove('draw-glow');
+      } else {
+        drawBtnText.textContent = `DRAW A SONG! (${avail} LEFT)`;
+        drawBtn.classList.add('draw-glow');
+      }
+    }
+
+    function updateSoundUI() {
+      document.getElementById('soundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = state.soundOn ? 'Sound On' : 'Muted';
+    }
+
+    function setPlayerGender(gender) {
+      state.playerGender = gender;
+      const fBtn = document.getElementById('selectFemaleBtn');
+      const mBtn = document.getElementById('selectMaleBtn');
+      if (gender === 'female') {
+        fBtn.className = 'gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-pink-500 bg-pink-500/20 text-white shadow-lg shadow-pink-500/10';
+        mBtn.className = 'gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600';
+      } else {
+        mBtn.className = 'gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-sky-500 bg-sky-500/20 text-white shadow-lg shadow-sky-500/10';
+        fBtn.className = 'gender-btn py-3 px-4 rounded-2xl border-2 font-bold text-sm sm:text-base flex items-center justify-center gap-2 transition border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-600';
+      }
+    }
+
+    function setEraFilter(era) {
+      state.eraFilter = era;
+      document.querySelectorAll('.era-btn').forEach(btn => {
+        if (btn.dataset.era === era) {
+          btn.className = 'era-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 transition';
+        } else {
+          btn.className = 'era-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+      updateStats();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['play', 'songs', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.className = 'tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition bg-gradient-to-r from-pink-600 to-purple-600 text-white shadow';
+        } else {
+          btn.className = 'tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white';
+        }
+      });
+      if (tab === 'songs') renderSongList();
+      if (tab === 'history') renderHistory();
+    }
+
+    function drawSong() {
+      if (state.isRolling) return;
+      const pool = getAvailableSongs();
+      if (pool.length === 0) {
+        document.getElementById('resetModal').classList.remove('hidden');
+        return;
+      }
+
+      getAudioCtx();
+      state.isRolling = true;
+      document.getElementById('drawBtn').disabled = true;
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('revealedState').classList.add('hidden');
+      document.getElementById('rollingState').classList.remove('hidden');
+
+      const rollTitle = document.getElementById('rollingTitle');
+      const rollArtist = document.getElementById('rollingArtist');
+      let ticks = 0;
+      const maxTicks = 14;
+
+      const interval = setInterval(() => {
+        const sample = pool[Math.floor(Math.random() * pool.length)];
+        rollTitle.textContent = sample.titleKh;
+        rollArtist.textContent = sample.artist;
+        playTick();
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(interval);
+          finalizeDraw(pool);
+        }
+      }, 75);
+    }
+
+    function finalizeDraw(pool) {
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      state.drawnIds.push(chosen.id);
+
+      const rawName = document.getElementById('playerNameInput').value.trim();
+      const playerName = rawName || (state.playerGender === 'female' ? 'Female Staff' : 'Male Staff');
+      const mustSing = state.playerGender === chosen.gender;
+
+      state.history.unshift({
+        round: state.history.length + 1,
+        playerName,
+        playerGender: state.playerGender,
+        song: chosen,
+        mustSing,
+        failed: false,
+        penalty: 0
+      });
+
+      saveState();
+      updateStats();
+
+      document.getElementById('rollingState').classList.add('hidden');
+      const revealed = document.getElementById('revealedState');
+      revealed.classList.remove('hidden');
+
+      const banner = document.getElementById('verdictBanner');
+      const subtext = document.getElementById('verdictSubtext');
+      const ytWrap = document.getElementById('youtubeActionWrap');
+
+      if (mustSing) {
+        banner.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-base sm:text-lg font-extrabold tracking-wide shadow-lg bg-gradient-to-r from-pink-600 to-rose-500 text-white';
+        banner.textContent = '🎤 YOU MUST SING!';
+        subtext.textContent = `${playerName} (${state.playerGender === 'female' ? 'Female' : 'Male'}) drew a ${chosen.gender === 'female' ? 'Female' : 'Male'} song — grab the mic!`;
+        ytWrap.classList.remove('hidden');
+        playSingFanfare();
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 75, spread: 70, origin: { y: 0.65 } });
+        }
+      } else {
+        banner.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-base sm:text-lg font-extrabold tracking-wide shadow-lg bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950';
+        banner.textContent = '🎉 SAFE! NO NEED TO SING!';
+        subtext.textContent = `${playerName} (${state.playerGender === 'female' ? 'Female' : 'Male'}) drew a ${chosen.gender === 'female' ? 'Female' : 'Male'} song — pass the mic!`;
+        ytWrap.classList.add('hidden');
+        playSafeChime();
+      }
+
+      const gBadge = document.getElementById('resSongGenderBadge');
+      if (chosen.gender === 'female') {
+        gBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-pink-500/20 text-pink-300 border border-pink-500/30';
+        gBadge.textContent = '👩 Female Song';
+      } else {
+        gBadge.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30';
+        gBadge.textContent = '👨 Male Song';
+      }
+
+      document.getElementById('resSongEraBadge').textContent = chosen.era === 'classic' ? '✨ Old Classic' : '🔥 New Popular';
+      document.getElementById('resSongNumberBadge').textContent = `#${chosen.id}`;
+      document.getElementById('resTitleKh').textContent = chosen.titleKh;
+      document.getElementById('resTitleRom').textContent = chosen.titleRom !== chosen.titleKh ? chosen.titleRom : '';
+      document.getElementById('resArtist').textContent = chosen.artist;
+
+      const query = encodeURIComponent(`${chosen.titleKh} ${chosen.artist} karaoke`);
+      document.getElementById('youtubeSearchLink').href = `https://www.youtube.com/results?search_query=${query}`;
+
+      document.getElementById('playerNameInput').value = '';
+      renderTeamChips();
+      state.isRolling = false;
+      document.getElementById('drawBtn').disabled = false;
+    }
+
+    function renderSongList() {
+      const container = document.getElementById('songListContainer');
+      const filtered = state.songs.filter(s => {
+        if (state.listFilter === 'male' || state.listFilter === 'female') return s.gender === state.listFilter;
+        if (state.listFilter === 'classic' || state.listFilter === 'new') return s.era === state.listFilter;
+        return true;
+      });
+
+      container.innerHTML = filtered.map(s => {
+        const isDrawn = state.drawnIds.includes(s.id);
+        const genderPill = s.gender === 'female'
+          ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-pink-500/20 text-pink-300">👩 Female</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/20 text-sky-300">👨 Male</span>';
+        const eraPill = s.era === 'classic'
+          ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/15 text-amber-300">Classic</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-purple-500/20 text-purple-300">New Hit</span>';
+        const statusPill = isDrawn
+          ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-800 text-slate-400">Drawn</span>'
+          : '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-300">In Deck</span>';
+
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 ${isDrawn ? 'opacity-60' : ''}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-500">#${s.id}</span>
+                <span class="khmer-text font-bold text-sm sm:text-base text-white truncate">${escapeHtml(s.titleKh)}</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(s.artist)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${genderPill}
+              ${eraPill}
+              ${statusPill}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const container = document.getElementById('historyContainer');
+      if (state.history.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900/70 border border-slate-800 rounded-3xl p-8 text-center text-slate-400 text-sm">
+            No rounds played yet. Head to <strong>Play Game</strong> and draw the first song!
+          </div>`;
+        return;
+      }
+
+      const totalPenalty = state.history.reduce((sum, h) => sum + (h.penalty || 0), 0);
+      const summaryHtml = totalPenalty > 0
+        ? `<div class="bg-rose-950/50 border border-rose-800/60 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+             <span class="text-xs sm:text-sm font-semibold text-rose-200">💸 Total Penalty Pot Collected:</span>
+             <span class="text-base sm:text-lg font-extrabold text-rose-300">${totalPenalty.toLocaleString()} Riel</span>
+           </div>`
+        : '';
+
+      container.innerHTML = summaryHtml + state.history.map(item => {
+        let outcomeBadge = '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300">🎉 Safe</span>';
+        if (item.failed) {
+          outcomeBadge = '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/25 text-rose-300 border border-rose-500/40">💸 Failed (-1,000 ៛)</span>';
+        } else if (item.mustSing) {
+          outcomeBadge = '<span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-pink-500/20 text-pink-300">🎤 Sang</span>';
+        }
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <div>
+              <div class="text-xs text-slate-400 font-medium">
+                Round ${item.round} • <strong class="text-white">${escapeHtml(item.playerName)}</strong> (${item.playerGender === 'female' ? '👩 Female' : '👨 Male'})
+              </div>
+              <div class="khmer-text text-sm sm:text-base font-bold text-white mt-0.5">
+                ${escapeHtml(item.song.titleKh)} <span class="text-xs font-normal text-slate-400">— ${escapeHtml(item.song.artist)}</span>
+              </div>
+            </div>
+            <div>${outcomeBadge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Event Listeners
+    document.getElementById('markFailBtn').addEventListener('click', () => {
+      if (state.history.length === 0 || !state.history[0].mustSing) return;
+      state.history[0].failed = true;
+      state.history[0].penalty = 1000;
+      saveState();
+      updateStats();
+      const banner = document.getElementById('verdictBanner');
+      banner.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-base sm:text-lg font-extrabold tracking-wide shadow-lg bg-gradient-to-r from-rose-600 to-orange-500 text-white';
+      banner.textContent = '💸 FAILED! PAY 1,000 RIEL';
+      document.getElementById('verdictSubtext').textContent = `${state.history[0].playerName} didn't know the song and owes 1,000 Riel to the pot!`;
+      playFailSound();
+    });
+
+    document.getElementById('markSangBtn').addEventListener('click', () => {
+      if (state.history.length === 0 || !state.history[0].mustSing) return;
+      state.history[0].failed = false;
+      state.history[0].penalty = 0;
+      saveState();
+      updateStats();
+      const banner = document.getElementById('verdictBanner');
+      banner.className = 'inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-base sm:text-lg font-extrabold tracking-wide shadow-lg bg-gradient-to-r from-pink-600 to-rose-500 text-white';
+      banner.textContent = '🎤 SANG IT! NO PENALTY';
+      document.getElementById('verdictSubtext').textContent = `${state.history[0].playerName} nailed it — 0 Riel penalty!`;
+      playSafeChime();
+    });
+
+    document.getElementById('selectFemaleBtn').addEventListener('click', () => setPlayerGender('female'));
+    document.getElementById('selectMaleBtn').addEventListener('click', () => setPlayerGender('male'));
+    document.getElementById('drawBtn').addEventListener('click', drawSong);
+
+    document.querySelectorAll('.era-btn').forEach(btn => {
+      btn.addEventListener('click', () => setEraFilter(btn.dataset.era));
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.querySelectorAll('.list-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.listFilter = btn.dataset.listFilter;
+        document.querySelectorAll('.list-filter-btn').forEach(b => {
+          b.className = b.dataset.listFilter === state.listFilter
+            ? 'list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-pink-600 text-white'
+            : 'list-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300';
+        });
+        renderSongList();
+      });
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      updateSoundUI();
+      if (state.soundOn) playTick();
+    });
+
+    document.getElementById('openResetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.remove('hidden');
+    });
+
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state.drawnIds = [];
+      state.history = [];
+      saveState();
+      updateStats();
+      document.getElementById('resetModal').classList.add('hidden');
+      document.getElementById('revealedState').classList.add('hidden');
+      document.getElementById('emptyState').classList.remove('hidden');
+      if (state.activeTab === 'songs') renderSongList();
+      if (state.activeTab === 'history') renderHistory();
+    });
+
+    document.getElementById('addSongForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('newTitleInput').value.trim();
+      const artist = document.getElementById('newArtistInput').value.trim();
+      const gender = document.getElementById('newGenderInput').value;
+      const era = document.getElementById('newEraInput').value;
+      if (!title || !artist) return;
+
+      const nextId = state.songs.reduce((max, s) => Math.max(max, s.id), 0) + 1;
+      state.songs.push({ id: nextId, titleKh: title, titleRom: title, artist, gender, era });
+      saveState();
+      updateStats();
+      renderSongList();
+
+      document.getElementById('newTitleInput').value = '';
+      document.getElementById('newArtistInput').value = '';
+      const msg = document.getElementById('addSongMsg');
+      msg.textContent = `Added "${title}" to the deck!`;
+      msg.classList.remove('hidden');
+      setTimeout(() => msg.classList.add('hidden'), 3000);
+    });
+
+    function renderTeamChips(selectedName = '') {
+      const container = document.getElementById('teamChipsContainer');
+      container.innerHTML = TEAM_MEMBERS.map(name => {
+        const isSelected = selectedName === name;
+        const cls = isSelected
+          ? 'team-chip px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-pink-600 text-white border border-pink-400 shadow transition'
+          : 'team-chip px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition';
+        return `<button type="button" data-member="${escapeHtml(name)}" class="${cls}">${escapeHtml(name)}</button>`;
+      }).join('');
+
+      container.querySelectorAll('.team-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const name = btn.dataset.member;
+          document.getElementById('playerNameInput').value = name;
+          renderTeamChips(name);
+          playTick();
+        });
+      });
+    }
+
+    document.getElementById('randomPlayerBtn').addEventListener('click', () => {
+      const pick = TEAM_MEMBERS[Math.floor(Math.random() * TEAM_MEMBERS.length)];
+      document.getElementById('playerNameInput').value = pick;
+      renderTeamChips(pick);
+      playTick();
+    });
+
+    document.getElementById('playerNameInput').addEventListener('input', (e) => {
+      renderTeamChips(e.target.value.trim());
+    });
+
+    // Init
+    loadState();
+    updateSoundUI();
+    setPlayerGender('female');
+    renderTeamChips();
+    updateStats();
+  </script>
+</body>
+</html>
